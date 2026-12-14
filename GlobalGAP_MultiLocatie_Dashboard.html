@@ -2,1033 +2,644 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GlobalG.A.P. Multi-Locatie Audit Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlobalG.A.P. Audit App</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f7a1f">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#2e7d32">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; margin:0; background:#f2f4f3; color:#222; }
-  header { background:#1f7a1f; color:#fff; padding:10px 16px; }
-  header h1 { margin:0; font-size:20px; }
-  #syncBar { background:#145214; color:#fff; padding:6px 16px; font-size:13px; display:flex; justify-content:space-between; align-items:center; }
-  #syncBar button { background:#2ecc40; border:none; color:#003300; padding:4px 10px; border-radius:4px; cursor:pointer; font-weight:bold; }
-  nav { display:flex; background:#145214; flex-wrap:wrap; }
-  nav button { flex:1; padding:12px; background:none; border:none; color:#cde; cursor:pointer; font-size:14px; border-right:1px solid #0d3b0d; }
-  nav button.active { background:#1f7a1f; color:#fff; font-weight:bold; }
-  .page { display:none; padding:16px; max-width:1300px; margin:0 auto; }
-  .page.active { display:block; }
-  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
-  .kpi-card { background:#fff; border-radius:8px; padding:12px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.15); }
-  .kpi-card h3 { margin:0 0 6px; font-size:12px; color:#555; font-weight:normal; }
-  .kpi-card .val { font-size:22px; font-weight:bold; }
-  .banner { padding:12px; border-radius:6px; margin-bottom:14px; font-weight:bold; }
-  .mm-ok { background:#d6f5d6; color:#145214; }
-  .mm-fail { background:#f8d4d4; color:#8b0000; }
-  .cap-banner { background:#fff3cd; color:#664d03; padding:10px; border-radius:6px; margin-bottom:14px; font-weight:bold; }
-  .box { background:#fff; border-radius:8px; padding:14px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.1); }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th,td { border:1px solid #ddd; padding:6px 8px; text-align:left; }
-  th { background:#eef3ee; }
-  .row-mm-fail { background:#f8d4d4 !important; font-weight:bold; }
-  .cap-overdue { background:#ffd6d6 !important; }
-  .badge { padding:2px 8px; border-radius:10px; color:#fff; font-size:11px; font-weight:bold; }
-  .badge-cat-F { background:#c0392b; }
-  .badge-cat-G { background:#27ae60; }
-  .badge-cat-S { background:#8e44ad; }
-  .form-row { margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .form-row label { width:220px; font-size:13px; color:#333; }
-  .form-row input, .form-row select { flex:1; min-width:150px; padding:6px; border:1px solid #ccc; border-radius:4px; }
-  button.btn { background:#1f7a1f; color:#fff; border:none; padding:8px 14px; border-radius:5px; cursor:pointer; font-size:13px; margin-right:6px; }
-  button.btn-small { background:#555; color:#fff; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:12px; }
-  button.btn-danger { background:#c0392b; color:#fff; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:12px; }
-  button.btn-archive { background:#e67e22; color:#fff; border:none; padding:8px 14px; border-radius:5px; cursor:pointer; font-size:13px; }
-  select.status-select { padding:4px; }
-  .bar-wrap { margin-bottom:10px; }
-  .bar-outer { background:#eee; border-radius:6px; height:18px; overflow:hidden; }
-  .bar-inner { height:100%; text-align:right; color:#fff; font-size:11px; line-height:18px; padding-right:6px; }
-  .upload-box { border:2px dashed #1f7a1f; border-radius:8px; padding:16px; margin-bottom:14px; background:#f8fff8; }
-  .mapping-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:10px 0; }
-  .mapping-item { background:#f2f4f3; padding:8px; border-radius:6px; }
-  .mapping-item label { display:block; font-size:12px; margin-bottom:4px; font-weight:bold; }
-  .hist-card { border-left:5px solid #1f7a1f; background:#fff; border-radius:6px; padding:12px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.1); }
-  .hist-card-header { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; }
-  .hist-card-summary { display:flex; gap:14px; font-size:13px; margin:8px 0; flex-wrap:wrap; }
-  .hist-detail-table { margin-top:10px; }
-  .delta-up { color:#2ecc40; font-weight:bold; }
-  .delta-down { color:#e74c3c; font-weight:bold; }
-  .delta-eq { color:#888; font-weight:bold; }
-  .legend-row { display:flex; gap:16px; font-size:13px; margin-bottom:10px; flex-wrap:wrap; }
-  @media print { nav, #syncBar, header, .no-print { display:none !important; } }
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f5; color: #222; }
+  header { background: #2e7d32; color: white; padding: 16px 20px; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav.tabs { display: flex; background: #1b5e20; }
+  nav.tabs button {
+    flex: 1; padding: 14px; background: none; border: none; color: white;
+    font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent;
+  }
+  nav.tabs button:hover { background: #256a2a; }
+  section { padding: 20px; max-width: 1100px; margin: 0 auto; }
+  .card { background: white; border-radius: 8px; padding: 18px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .warning-card { background: #fff8e1; border: 1px solid #ffca28; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px; }
+  h2 { font-size: 17px; margin-top: 0; color: #1b5e20; }
+  input, select, button {
+    padding: 8px 10px; margin: 4px 4px 4px 0; border: 1px solid #ccc; border-radius: 5px; font-size: 14px;
+  }
+  button { background: #2e7d32; color: white; border: none; cursor: pointer; }
+  button:hover { background: #256a2a; }
+
+  .checklist-row { padding: 14px 0; border-bottom: 1px solid #eee; }
+  .punt-titel { font-size: 14px; margin-bottom: 4px; }
+  .punt-code { color: #1b5e20; font-weight: bold; }
+  .punt-beschrijving { font-size: 12px; color: #666; margin-top: 2px; margin-bottom: 8px; }
+  .checklist-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .bewijs-sectie { margin-top: 6px; font-size: 13px; }
+  .bewijs-item { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .bewijs-item a { color: #1565c0; text-decoration: none; }
+  .bewijs-item button { background: #c62828; padding: 2px 8px; font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+  th { background: #e8f5e9; cursor: pointer; user-select: none; }
+  .filters { margin-bottom: 10px; }
+  ul#locatiesLijst { padding-left: 18px; font-size: 14px; }
+  canvas { max-width: 100%; }
 </style>
 </head>
 <body>
 
-<header><h1>🌍 GlobalG.A.P. Multi-Locatie Audit Dashboard</h1></header>
-<div id="syncBar">
-  <span id="syncStatus">⚪ Initialiseren...</span>
-  <button onclick="SyncManager.trySync()">🔄 Sync nu</button>
-</div>
+<header>
+  <h1>🌱 GlobalG.A.P. Audit App</h1>
+</header>
 
-<nav>
-  <button id="tabBtn-dashboard" class="active" onclick="switchTab('dashboard')">📊 Dashboard</button>
-  <button id="tabBtn-locaties" onclick="switchTab('locaties')">🏢 Locaties & Gewassen</button>
-  <button id="tabBtn-checklist" onclick="switchTab('checklist')">📋 Audit Checklist</button>
-  <button id="tabBtn-historie" onclick="switchTab('historie')">📜 Historie</button>
+<nav class="tabs">
+  <button onclick="toonTab('audit')">📋 Audit</button>
+  <button onclick="toonTab('overzicht')">🏢 Bedrijfsoverzicht</button>
 </nav>
 
-<!-- ============ DASHBOARD ============ -->
-<div class="page active" id="page-dashboard">
-  <div id="mmBanner" class="banner mm-ok">✅ Geen Major Must afwijkingen gedetecteerd</div>
-  <div id="capBanner" class="cap-banner" style="display:none;"></div>
-  <div class="kpi-grid">
-    <div class="kpi-card"><h3>Locaties</h3><div class="val" id="kpiLocaties">0</div></div>
-    <div class="kpi-card"><h3>Gewas-audits</h3><div class="val" id="kpiInstances">0</div></div>
-    <div class="kpi-card"><h3>📐 Totaal bruto oppervlakte</h3><div class="val" id="kpiOppervlakte">0 m²</div><div id="kpiOppervlakteHa" style="font-size:11px;color:#777;">0 ha</div></div>
-    <div class="kpi-card"><h3>Totaal controlepunten</h3><div class="val" id="kpiTotal">0</div></div>
-    <div class="kpi-card"><h3>Conform ✅</h3><div class="val" id="kpiConform">0</div></div>
-    <div class="kpi-card"><h3>Non-conform ❌</h3><div class="val" id="kpiNon">0</div></div>
-    <div class="kpi-card"><h3>Gem. Compliance</h3><div class="val" id="kpiPct">0%</div></div>
-    <div class="kpi-card"><h3>⚠️ Overschreden CAP's</h3><div class="val" id="kpiOverdue">0</div></div>
-  </div>
-  <div class="legend-row">
-    <span>🟩 Conform</span><span>🟥 Non-conform</span><span>⬜ N.v.t.</span><span>⬛ Nog niet beoordeeld</span>
-  </div>
-  <div class="box"><h2>📐 Oppervlakte per gewascategorie</h2><div id="categoryAreaBars"></div></div>
-  <div class="box"><h2>📍 Compliance & oppervlakte per locatie</h2><div id="locationBars"></div></div>
-  <div class="box"><h2>📋 Overzicht alle locatie × gewas audits</h2><div id="matrixBox"><table id="matrixTable"></table></div></div>
-</div>
+<!-- ===================== TAB: AUDIT ===================== -->
+<section id="tab-audit">
 
-<!-- ============ LOCATIES ============ -->
-<div class="page" id="page-locaties">
-  <div class="box">
-    <h2>🏢 Bedrijfsinstellingen</h2>
-    <div class="form-row"><label>Bedrijfsnaam</label><input id="companyNaam" oninput="localStorage.setItem('company_naam', this.value)"></div>
-    <div class="form-row"><label>Hoofd GGN-nummer</label><input id="companyGgn" oninput="localStorage.setItem('company_ggn', this.value)"></div>
+  <div class="card">
+    <h2>🏢 Bedrijfsgegevens</h2>
+    <input id="companyNaam" placeholder="Bedrijfsnaam" onchange="renderLocaties()">
+    <input id="companyGgn" placeholder="GGN-nummer">
+    <button onclick="opslaanBedrijf()">💾 Opslaan</button>
   </div>
 
-  <div class="box">
-    <h2>➕ Nieuwe locatie toevoegen</h2>
-    <div class="form-row"><label>Locatienaam</label><input id="newLocNaam"></div>
-    <div class="form-row"><label>Adres</label><input id="newLocAdres"></div>
-    <div class="form-row"><label>Locatie GGN-sub-nummer</label><input id="newLocGgn"></div>
-    <button class="btn" onclick="addLocation()">➕ Locatie toevoegen</button>
-    <button class="btn" style="background:#555" onclick="loadDemoData()">📥 Laad voorbeelddata</button>
+  <div class="card">
+    <h2>📍 Locaties</h2>
+    <input id="newLocNaam" placeholder="Locatienaam">
+    <input id="newLocAdres" placeholder="Adres">
+    <button onclick="voegLocatieToe()">➕ Locatie toevoegen</button>
+    <ul id="locatiesLijst"></ul>
   </div>
 
-  <div class="box">
-    <h2>➕ Nieuwe gewas-audit toevoegen</h2>
-    <div class="form-row"><label>Locatie</label><select id="newInstLoc"></select></div>
-    <div class="form-row"><label>Categorie</label>
-      <select id="newInstCat">
-        <option value="F">🍎 Fruit</option>
-        <option value="G">🥦 Groenten</option>
-        <option value="S">🌸 Sierteelt</option>
+  <div class="card">
+    <h2>🆕 Audit starten</h2>
+    <label>Jaar: <input type="number" id="auditJaar" value="2025" style="width:90px"></label>
+    <button onclick="startNieuweAudit()">➕ Nieuwe audit starten</button>
+    <p id="huidigeAuditInfo" style="font-size:13px;color:#555;"></p>
+  </div>
+
+  <div class="warning-card">
+    ⚠️ <strong>Let op:</strong> de onderstaande checklistpunten zijn gebaseerd op de publiek bekende
+    structuur van de GlobalG.A.P. "All Farm" basismodule. Controleer en corrigeer deze teksten aan de
+    hand van het <strong>officiële checklistdocument</strong> voor jouw scope/versie via
+    <a href="https://www.globalgap.org" target="_blank">globalgap.org</a> voordat je deze app gebruikt
+    voor een echte audit.
+  </div>
+
+  <div class="card">
+    <h2>✅ Checklist</h2>
+    <div id="checklistContainer"></div>
+  </div>
+
+</section>
+
+<!-- ===================== TAB: BEDRIJFSOVERZICHT ===================== -->
+<section id="tab-overzicht" style="display:none">
+
+  <div class="card">
+    <h2>🏢 Bedrijfsoverzicht</h2>
+
+    <div class="filters">
+      <input id="zoekBedrijf" placeholder="🔍 Zoek bedrijf..." oninput="renderOverzicht()">
+      <select id="filterStatus" onchange="renderOverzicht()">
+        <option value="">Alle statussen</option>
+        <option value="geaudit">✅ Geaudit</option>
+        <option value="wordt geaudit">🟡 Wordt geaudit</option>
+        <option value="nog niet">⬜ Nog niet</option>
       </select>
+      <button onclick="exportExcel()">📥 Exporteer naar Excel</button>
     </div>
-    <div class="form-row"><label>Gewasnaam</label><input id="newInstGewas"></div>
-    <div class="form-row"><label>📐 Oppervlakte (bruto m²)</label><input type="number" step="0.01" min="0" id="newInstOpp" value="0"></div>
-    <div class="form-row"><label>Auditor</label><input id="newInstAuditor"></div>
-    <div class="form-row"><label>Auditdatum</label><input type="date" id="newInstDatum"></div>
-    <button class="btn" onclick="addInstance()">➕ Gewas-audit toevoegen</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sorteer('bedrijf')">Bedrijf ⬍</th>
+          <th onclick="sorteer('ggn')">GGN ⬍</th>
+          <th onclick="sorteer('jaar')">Jaar ⬍</th>
+          <th onclick="sorteer('aantalAudits')">Aantal audits ⬍</th>
+          <th onclick="sorteer('status')">Status ⬍</th>
+        </tr>
+      </thead>
+      <tbody id="overzichtBody"></tbody>
+    </table>
   </div>
 
-  <div class="box">
-    <h2>📂 Overzicht locaties & gewas-audits</h2>
-    <div id="locatiesOverzicht"></div>
-  </div>
-</div>
-
-<!-- ============ CHECKLIST ============ -->
-<div class="page" id="page-checklist">
-  <div class="box">
-    <div class="form-row">
-      <label>Selecteer locatie + gewas-audit:</label>
-      <select id="instanceSelect" onchange="renderChecklistForSelected()"></select>
-    </div>
-  </div>
-  <div id="checklistContent"></div>
-</div>
-
-<!-- ============ HISTORIE ============ -->
-<div class="page" id="page-historie">
-
-  <div class="box upload-box">
-    <h2>📤 Oude audit uploaden</h2>
-    <div class="form-row"><label>Bestand (.xlsx / .xls / .csv)</label><input type="file" id="histFileInput" accept=".xlsx,.xls,.csv,.txt"></div>
-    <div class="form-row">
-      <label><input type="checkbox" id="histLinkToggle" onclick="toggleManualHistoryFields()" checked> Koppelen aan bestaande locatie + gewas-audit</label>
-    </div>
-    <div class="form-row" id="histLinkRow">
-      <label>Koppel aan</label>
-      <select id="histLinkInstance"></select>
-    </div>
-    <div id="histManualBox" style="display:none;">
-      <div class="form-row"><label>Locatienaam (handmatig)</label><input id="histManualLocatie"></div>
-      <div class="form-row"><label>Gewasnaam (handmatig)</label><input id="histManualGewas"></div>
-    </div>
-    <div class="form-row"><label>Auditor</label><input id="histAuditor"></div>
-    <div class="form-row"><label>Auditdatum</label><input type="date" id="histAuditdatum"></div>
-    <button class="btn" onclick="startHistoryUpload()">📂 Bestand verwerken</button>
-    <div id="histUploadMsg" style="margin-top:8px; font-weight:bold;"></div>
+  <div class="card">
+    <h2>📈 Grafiek per bedrijf</h2>
+    <select id="grafiekBedrijf" onchange="renderGrafiek()"></select>
+    <canvas id="bedrijfChart" height="100"></canvas>
   </div>
 
-  <div class="box" id="histMappingBox" style="display:none;">
-    <h2>🧠 Kolom-mapping controleren</h2>
-    <p>Controleer of de kolommen correct herkend zijn. Pas aan waar nodig.</p>
-    <div class="mapping-grid" id="mappingGrid"></div>
-    <button class="btn" onclick="confirmHistoryUpload()">✅ Opslaan in historie</button>
-  </div>
-
-  <div class="box">
-    <h2>📜 Historie-overzicht</h2>
-    <div class="form-row"><label>Filter op gewas-audit</label><select id="histFilterInstance" onchange="renderHistoryList()"></select></div>
-    <div id="histList"></div>
-  </div>
-
-</div>
+</section>
 
 <script>
-/* ======================= STORAGE WRAPPER (dirty tracking voor sync) ======================= */
-(function(){
-  const origSet = Storage.prototype.setItem;
-  const origRemove = Storage.prototype.removeItem;
-  Storage.prototype.setItem = function(k,v){
-    origSet.call(this,k,v);
-    if(k !== '__last_local_change__') origSet.call(this,'__last_local_change__', String(Date.now()));
-  };
-  Storage.prototype.removeItem = function(k){
-    origRemove.call(this,k);
-    origSet.call(this,'__last_local_change__', String(Date.now()));
-  };
-})();
-
-/* ======================= HELPERS ======================= */
-function genId(prefix){ return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2,4); }
-function getJSON(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } }
-function saveLocations(a){ localStorage.setItem('app_locations', JSON.stringify(a)); }
-function saveInstances(a){ localStorage.setItem('app_instances', JSON.stringify(a)); }
-function saveHistory(a){ localStorage.setItem('app_history', JSON.stringify(a)); }
-function esc(s){ return (s===undefined||s===null) ? '' : String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function formatDateNL(d){ if(!d) return '-'; const dt = new Date(d); if(isNaN(dt)) return d; return String(dt.getDate()).padStart(2,'0')+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+dt.getFullYear(); }
-function pctColor(p){ if(p>=95) return '#2ecc40'; if(p>=80) return '#e67e22'; return '#e74c3c'; }
-function getLocationName(id){ const loc = getJSON('app_locations',[]).find(l=>l.id===id); return loc ? loc.naam : '(onbekend)'; }
-
-/* ======================= DATA MODEL (controlepunten) ======================= */
-function mk(cat, tekst, type){ return {cat, tekst, type}; }
-
-const FRUIT_RAW = [
-  mk('Algemeen Beheer & Traceerbaarheid','Actueel GlobalG.A.P. certificaat / registratienummer aanwezig','MM'),
-  mk('Algemeen Beheer & Traceerbaarheid','Registratie per perceel, ras en partij aanwezig','MM'),
-  mk('Algemeen Beheer & Traceerbaarheid','Intern auditverslag (self-assessment) beschikbaar','mm'),
-  mk('Bodem','Bodemanalyse max. 5 jaar oud aanwezig','MM'),
-  mk('Bodem','Bemestingsplan gebaseerd op bodemanalyse','mm'),
-  mk('Water','Analyse irrigatiewater beschikbaar en actueel','MM'),
-  mk('Water','Beregeningsapparatuur gekeurd/gekalibreerd','mm'),
-  mk('Gewasbescherming','Alleen toegelaten gewasbeschermingsmiddelen aanwezig','MM'),
-  mk('Gewasbescherming','Middelen gescheiden, afgesloten en correct gelabeld opgeslagen','MM'),
-  mk('Gewasbescherming','Wachttermijnen voor oogst aantoonbaar gerespecteerd','MM'),
-  mk('Gewasbescherming','Spuitapparatuur jaarlijks gekeurd','mm'),
-  mk('Bestuiving','Bestuiving / bijenbeheer plan aanwezig','mm'),
-  mk('Bestuiving','Afspraken met imker/bijenkasten gedocumenteerd','R'),
-  mk('Snoei & Onderhoud','Snoei- en onderhoudsschema aanwezig','mm'),
-  mk('Snoei & Onderhoud','Hoogwerker/ladder keuringscertificaten aanwezig','MM'),
-  mk('Personeel','Trainingscertificaten gewasbescherming aanwezig','MM'),
-  mk('Personeel','PBM beschikbaar en in gebruik','MM'),
-  mk('Personeel','Sanitaire voorzieningen aanwezig en hygiënisch','mm'),
-  mk('Pluk & Naoogst','Koelketen direct na pluk aantoonbaar','MM'),
-  mk('Pluk & Naoogst','Bewaarloods temperatuurregistratie aanwezig','mm'),
-  mk('Milieu','Afvalscheiding en -registratie aanwezig','mm'),
-  mk('Milieu','Lege verpakkingen gewasbeschermingsmiddelen correct afgevoerd','mm'),
-  mk('Voedselveiligheid','Crisis- en terugroepprocedure aanwezig en getest','MM')
+/* ======================================================
+   CONFIGURATIE: checklistpunten
+   ⚠️ CONTROLEER DEZE TEKSTEN AAN DE HAND VAN HET OFFICIËLE
+   GLOBALG.A.P.-CHECKLISTDOCUMENT VOOR JOUW SCOPE/VERSIE!
+   Gebaseerd op de publiek bekende structuur van de
+   "All Farm" (AF) basismodule.
+====================================================== */
+const CHECKLIST_PUNTEN = [
+  { nummer: 1,  code: 'AF 1.1',  label: 'Identificatie van percelen/locaties',
+    beschrijving: 'Elk perceel, elke locatie, waterbron of kas is uniek identificeerbaar (bijv. op een plattegrond of GPS-coördinaten).' },
+  { nummer: 2,  code: 'AF 1.2',  label: 'Historie van de locatie',
+    beschrijving: 'Er is informatie beschikbaar over het historische gebruik van de locatie (bijv. vorige teelten, bodemgebruik).' },
+  { nummer: 3,  code: 'AF 1.3',  label: 'Beheer van de locatie',
+    beschrijving: 'Er is een actueel overzicht van hoe de locatie wordt beheerd en door wie.' },
+  { nummer: 4,  code: 'AF 2.1',  label: 'Interne zelfevaluatie',
+    beschrijving: 'Er is minimaal eenmaal per jaar een interne zelfevaluatie uitgevoerd op basis van de volledige checklist.' },
+  { nummer: 5,  code: 'AF 2.2',  label: 'Registratie en documentbeheer',
+    beschrijving: 'Alle vereiste registraties worden bijgehouden, zijn actueel en minimaal 2 jaar bewaard.' },
+  { nummer: 6,  code: 'AF 3.1',  label: 'Risicobeoordeling gezondheid, veiligheid en welzijn',
+    beschrijving: 'Er is een schriftelijke risicobeoordeling voor de gezondheid, veiligheid en het welzijn van medewerkers.' },
+  { nummer: 7,  code: 'AF 3.2',  label: 'Training van medewerkers',
+    beschrijving: 'Medewerkers die risicovolle taken uitvoeren (bijv. werken met chemicaliën/machines) zijn aantoonbaar getraind.' },
+  { nummer: 8,  code: 'AF 3.3',  label: 'Gevaren en EHBO-voorzieningen',
+    beschrijving: 'Gevaarlijke plekken zijn gemarkeerd en er is een goed gevulde, toegankelijke EHBO-kit aanwezig.' },
+  { nummer: 9,  code: 'AF 3.4',  label: 'Persoonlijke beschermingsmiddelen (PBM)',
+    beschrijving: 'Passende PBM\'s zijn beschikbaar, worden gebruikt en zijn in goede staat.' },
+  { nummer: 10, code: 'AF 3.5',  label: 'Welzijn van medewerkers',
+    beschrijving: 'Er is beleid rondom arbeidsomstandigheden, werktijden en welzijn dat aantoonbaar wordt nageleefd.' },
+  { nummer: 11, code: 'AF 3.6',  label: 'Faciliteiten voor medewerkers',
+    beschrijving: 'Er zijn schone sanitaire voorzieningen, drinkwater en eventueel rustruimtes beschikbaar voor medewerkers.' },
+  { nummer: 12, code: 'AF 3.7',  label: 'Onderaannemers en seizoenswerkers',
+    beschrijving: 'Onderaannemers en tijdelijke/seizoenswerkers zijn geïnstrueerd en gedocumenteerd.' },
+  { nummer: 13, code: 'AF 4.1',  label: 'Beheer van onderaannemers',
+    beschrijving: 'Er is een overzicht van alle onderaannemers die taken uitvoeren die onder de certificering vallen.' },
+  { nummer: 14, code: 'AF 5.1',  label: 'Identificatie van afval en vervuiling',
+    beschrijving: 'Alle bronnen van afval en mogelijke vervuiling (bodem, water, lucht) op het bedrijf zijn in kaart gebracht.' },
+  { nummer: 15, code: 'AF 5.2',  label: 'Afval- en vervuilingsmanagementplan',
+    beschrijving: 'Er is een plan om afval en vervuiling te verminderen, inclusief scheiding, hergebruik en afvoer.' },
+  { nummer: 16, code: 'AF 6.1',  label: 'Impact op biodiversiteit',
+    beschrijving: 'De impact van de bedrijfsvoering op lokale biodiversiteit is beoordeeld.' },
+  { nummer: 17, code: 'AF 6.2',  label: 'Bevordering van biodiversiteit',
+    beschrijving: 'Er zijn concrete acties ondernomen om biodiversiteit op en rond het bedrijf te bevorderen.' },
+  { nummer: 18, code: 'AF 7.1',  label: 'Klachtenprocedure',
+    beschrijving: 'Er is een vastgelegde procedure voor het ontvangen en afhandelen van klachten.' },
+  { nummer: 19, code: 'AF 8.1',  label: 'Voedselveiligheidsbeleid (Food Defense)',
+    beschrijving: 'Er is een beleid om opzettelijke besmetting van producten te voorkomen.' },
+  { nummer: 20, code: 'AF 8.2',  label: 'Toegangscontrole locatie',
+    beschrijving: 'Toegang tot kritieke bedrijfsonderdelen is beperkt en gecontroleerd (bijv. hekwerk, registratie bezoekers).' },
+  { nummer: 21, code: 'AF 9.1',  label: 'Tracking en tracering',
+    beschrijving: 'Producten zijn traceerbaar van perceel/locatie tot aan verkooppunt (one-step-back, one-step-forward).' },
+  { nummer: 22, code: 'AF 9.2',  label: 'Terugroepprocedure (recall)',
+    beschrijving: 'Er is een vastgelegde en geteste procedure om producten uit de markt terug te roepen indien nodig.' },
+  { nummer: 23, code: 'AF 10.1', label: 'Interne audit en corrigerende maatregelen',
+    beschrijving: 'Afwijkingen uit eerdere (zelf)audits zijn opgevolgd met aantoonbare corrigerende maatregelen.' }
 ];
 
-const VEG_RAW = [
-  mk('Algemeen Beheer & Traceerbaarheid','Actueel GlobalG.A.P. certificaat / registratienummer aanwezig','MM'),
-  mk('Algemeen Beheer & Traceerbaarheid','Registratie per perceel/kas, ras en partij aanwezig','MM'),
-  mk('Bodem/Substraat','Substraatanalyse / bodemanalyse beschikbaar','MM'),
-  mk('Bodem/Substraat','Fertigatieschema en rotatieplan aanwezig','mm'),
-  mk('Water','Analyse recirculatiewater beschikbaar','MM'),
-  mk('Water','Analyse nitraat / zware metalen in water of bodem','mm'),
-  mk('Gewasbescherming','Alleen toegelaten gewasbeschermingsmiddelen aanwezig','MM'),
-  mk('Gewasbescherming','Middelen gescheiden, afgesloten en correct gelabeld opgeslagen','MM'),
-  mk('Gewasbescherming','Wachttermijnen voor oogst aantoonbaar gerespecteerd','MM'),
-  mk('Serre/Teeltomgeving','Klimaatregistratie (temperatuur/vocht) serre aanwezig','mm'),
-  mk('Serre/Teeltomgeving','Hygiëneprotocol serre/kas aanwezig en gevolgd','MM'),
-  mk('Personeel','Trainingscertificaten gewasbescherming aanwezig','MM'),
-  mk('Personeel','PBM beschikbaar en in gebruik','MM'),
-  mk('Personeel','Sanitaire voorzieningen aanwezig en hygiënisch','mm'),
-  mk('Oogst & Naoogst','Koelketen na oogst aantoonbaar','MM'),
-  mk('Oogst & Naoogst','Verpakkingsruimte hygiëne aantoonbaar','mm'),
-  mk('Milieu','Afvalscheiding en -registratie aanwezig','mm'),
-  mk('Milieu','Lege verpakkingen gewasbeschermingsmiddelen correct afgevoerd','mm'),
-  mk('Voedselveiligheid','MRL-dossiers aanwezig per partij','MM'),
-  mk('Voedselveiligheid','Crisis- en terugroepprocedure aanwezig en getest','MM'),
-  mk('Algemeen Beheer & Traceerbaarheid','Intern auditverslag (self-assessment) beschikbaar','mm')
-];
-
-const SIER_RAW = [
-  mk('Algemeen Beheer','Actueel GlobalG.A.P. certificaat / registratienummer aanwezig','MM'),
-  mk('Algemeen Beheer','Registratie per perceel/kas, ras en partij aanwezig','MM'),
-  mk('Substraat/Bodem','Substraatanalyse beschikbaar','MM'),
-  mk('Substraat/Bodem','Hergebruik substraat aantoonbaar beheerd (indien van toepassing)','mm'),
-  mk('Water','Analyse (recirculatie)water beschikbaar','MM'),
-  mk('Gewasbescherming','Alleen toegelaten gewasbeschermingsmiddelen aanwezig','MM'),
-  mk('Gewasbescherming','Middelen gescheiden, afgesloten en correct gelabeld opgeslagen','MM'),
-  mk('Gewasbescherming','Gebruik groeiregulatoren correct gedocumenteerd','mm'),
-  mk('Teeltomgeving','Klimaatregistratie (temp/vocht/CO2) aanwezig','mm'),
-  mk('Teeltomgeving','Energiebeheer en belichtingsregistratie aanwezig','R'),
-  mk('Personeel','Trainingscertificaten gewasbescherming aanwezig','MM'),
-  mk('Personeel','PBM beschikbaar en in gebruik','MM'),
-  mk('Personeel','Sanitaire voorzieningen aanwezig en hygiënisch','mm'),
-  mk('Oogst & Verwerking','Oogst- en sorteerproces gedocumenteerd','mm'),
-  mk('Milieu','Afvalscheiding en -registratie aanwezig','mm'),
-  mk('Milieu','Lege verpakkingen gewasbeschermingsmiddelen correct afgevoerd','mm'),
-  mk('Fytosanitair','Fytosanitair certificaat aanwezig bij export','MM'),
-  mk('Fytosanitair','Monitoring quarantaine-organismen aantoonbaar','MM'),
-  mk('Voedselveiligheid*','Crisisprocedure aanwezig en getest (beperkt van toepassing)','MM'),
-  mk('Algemeen Beheer','Intern auditverslag (self-assessment) beschikbaar','mm')
-];
-
-function buildItems(raw){
-  return raw.map((r,i)=>({ nr:i+1, cat:r.cat, tekst:r.tekst, type:r.type }));
+/* ======================================================
+   HULPFUNCTIES
+====================================================== */
+function genId(prefix) {
+  return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
 }
 
-const DATA = {
-  F:{ name:'Fruit', color:'#c0392b', items:buildItems(FRUIT_RAW) },
-  G:{ name:'Groenten', color:'#27ae60', items:buildItems(VEG_RAW) },
-  S:{ name:'Sierteelt', color:'#8e44ad', items:buildItems(SIER_RAW) }
-};
-
-/* ======================= TAB NAVIGATIE ======================= */
-function switchTab(tab){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  document.getElementById('page-'+tab).classList.add('active');
-  document.getElementById('tabBtn-'+tab).classList.add('active');
-  if(tab==='dashboard') updateDashboard();
-  if(tab==='locaties') renderLocatiesPage();
-  if(tab==='checklist'){ renderInstanceSelector(); renderChecklistForSelected(); }
-  if(tab==='historie'){ populateHistorySelectors(); renderHistoryList(); }
+function normaliseerBedrijfsnaam(naam) {
+  return naam.trim().replace(/\s+/g, ' ').toLowerCase();
 }
-function switchToHistorieTab(){ switchTab('historie'); }
 
-/* ======================= LOCATIES & INSTANCES ======================= */
-function renderLocatiesPage(){
+function normaliseerStatus(aantalConform, totaalPunten) {
+  if (totaalPunten === 0) return 'nog niet';
+  if (aantalConform === 0) return 'nog niet';
+  if (aantalConform === totaalPunten) return 'geaudit';
+  return 'wordt geaudit';
+}
+
+function iconStatus(status) {
+  if (status === 'geaudit') return '✅';
+  if (status === 'wordt geaudit') return '🟡';
+  return '⬜';
+}
+
+/* ======================================================
+   AUDIT-INDEX = KOPPELING bedrijf ↔ jaar ↔ audit-instantie
+====================================================== */
+function haalAuditIndex() {
+  return JSON.parse(localStorage.getItem('audit_index') || '[]');
+}
+function opslaanAuditIndex(index) {
+  localStorage.setItem('audit_index', JSON.stringify(index));
+}
+
+/* ======================================================
+   BEDRIJFSGEGEVENS
+====================================================== */
+function opslaanBedrijf() {
+  const naam = document.getElementById('companyNaam').value.trim();
+  const ggn = document.getElementById('companyGgn').value.trim();
+  localStorage.setItem('company_naam', naam);
+  localStorage.setItem('company_ggn', ggn);
+  alert('Bedrijfsgegevens opgeslagen ✅');
+  renderLocaties();
+}
+
+/* ======================================================
+   LOCATIES
+====================================================== */
+function haalLocaties() {
+  return JSON.parse(localStorage.getItem('locs') || '[]');
+}
+function opslaanLocaties(locs) {
+  localStorage.setItem('locs', JSON.stringify(locs));
+}
+function voegLocatieToe() {
+  const naam = document.getElementById('newLocNaam').value.trim();
+  const adres = document.getElementById('newLocAdres').value.trim();
+  const bedrijf = document.getElementById('companyNaam').value.trim();
+  if (!bedrijf) { alert('Vul eerst de bedrijfsnaam in!'); return; }
+  if (!naam) { alert('Vul een locatienaam in!'); return; }
+
+  const locs = haalLocaties();
+  locs.push({ id: genId('loc'), naam, adres, bedrijf });
+  opslaanLocaties(locs);
+
+  document.getElementById('newLocNaam').value = '';
+  document.getElementById('newLocAdres').value = '';
+  renderLocaties();
+}
+function renderLocaties() {
+  const bedrijf = document.getElementById('companyNaam').value.trim();
+  const locs = haalLocaties().filter(l => l.bedrijf === bedrijf);
+  const lijst = document.getElementById('locatiesLijst');
+  lijst.innerHTML = locs.length
+    ? locs.map(l => `<li>${l.naam} – ${l.adres || 'geen adres'}</li>`).join('')
+    : '<li>Nog geen locaties toegevoegd</li>';
+}
+
+/* ======================================================
+   AUDIT STARTEN (koppeling bedrijf/jaar/instId)
+====================================================== */
+let huidigInstId = null;
+
+function startNieuweAudit() {
+  const naam = document.getElementById('companyNaam').value.trim();
+  const ggn = document.getElementById('companyGgn').value.trim();
+  const jaar = parseInt(document.getElementById('auditJaar').value, 10);
+
+  if (!naam) { alert('Vul eerst een bedrijfsnaam in!'); return; }
+  if (!jaar) { alert('Vul een geldig jaar in!'); return; }
+
+  huidigInstId = genId('inst');
+
+  const index = haalAuditIndex();
+  index.push({
+    instId: huidigInstId,
+    bedrijf: naam,
+    bedrijfGenorm: normaliseerBedrijfsnaam(naam),
+    ggn: ggn,
+    jaar: jaar,
+    datum: new Date().toISOString().slice(0, 10)
+  });
+  opslaanAuditIndex(index);
+
+  document.getElementById('huidigeAuditInfo').textContent =
+    `Actieve audit: ${naam} – ${jaar} (ID: ${huidigInstId})`;
+
+  renderChecklist();
+}
+
+/* ======================================================
+   BEWIJSSTUKKEN: opslag via IndexedDB (niet localStorage,
+   want bestanden zijn te groot voor localStorage-quota)
+====================================================== */
+const DB_NAAM = 'GlobalGAP_Bewijsstukken';
+const DB_VERSIE = 1;
+const STORE_NAAM = 'bestanden';
+
+function openBewijsDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAAM, DB_VERSIE);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAAM)) {
+        const store = db.createObjectStore(STORE_NAAM, { keyPath: 'id' });
+        store.createIndex('instPunt', 'instPunt', { unique: false });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function voegBewijsToe(instId, puntNummer, file) {
+  const db = await openBewijsDB();
+  const id = genId('bewijs');
+  const record = {
+    id,
+    instPunt: `${instId}_${puntNummer}`,
+    bestandsnaam: file.name,
+    type: file.type,
+    datum: new Date().toISOString(),
+    blob: file
+  };
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAAM, 'readwrite');
+    tx.objectStore(STORE_NAAM).add(record);
+    tx.oncomplete = () => resolve(id);
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function haalBewijzen(instId, puntNummer) {
+  const db = await openBewijsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAAM, 'readonly');
+    const index = tx.objectStore(STORE_NAAM).index('instPunt');
+    const req = index.getAll(`${instId}_${puntNummer}`);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function verwijderBewijs(id) {
+  const db = await openBewijsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAAM, 'readwrite');
+    tx.objectStore(STORE_NAAM).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function uploadBewijs(puntNummer) {
+  const input = document.getElementById(`file_${puntNummer}`);
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    alert('Bestand is groter dan 10 MB. Kies een kleiner bestand (comprimeer eventueel de foto).');
+    return;
+  }
+  await voegBewijsToe(huidigInstId, puntNummer, file);
+  input.value = '';
+  renderBewijslijst(puntNummer);
+}
+
+async function renderBewijslijst(puntNummer) {
+  const div = document.getElementById(`bewijslijst_${puntNummer}`);
+  if (!div || !huidigInstId) return;
+  const bestanden = await haalBewijzen(huidigInstId, puntNummer);
+  if (bestanden.length === 0) {
+    div.innerHTML = '<em>Geen bewijsstukken geüpload</em>';
+    return;
+  }
+  div.innerHTML = bestanden.map(b => {
+    const url = URL.createObjectURL(b.blob);
+    const datum = new Date(b.datum).toLocaleDateString('nl-NL');
+    return `<div class="bewijs-item">
+      📄 <a href="${url}" target="_blank">${b.bestandsnaam}</a> (${datum})
+      <button onclick="verwijderBewijsEnHerlaad('${b.id}', ${puntNummer})">🗑️ Verwijder</button>
+    </div>`;
+  }).join('');
+}
+
+async function verwijderBewijsEnHerlaad(id, puntNummer) {
+  if (!confirm('Dit bewijsstuk verwijderen?')) return;
+  await verwijderBewijs(id);
+  renderBewijslijst(puntNummer);
+}
+
+/* ======================================================
+   CHECKLIST
+====================================================== */
+function renderChecklist() {
+  const container = document.getElementById('checklistContainer');
+  container.innerHTML = '';
+
+  if (!huidigInstId) {
+    container.innerHTML = '<p>⚠️ Start eerst een nieuwe audit.</p>';
+    return;
+  }
+
+  CHECKLIST_PUNTEN.forEach(punt => {
+    const statusKey = `inst_${huidigInstId}_${punt.nummer}_status`;
+    const verantKey = `inst_${huidigInstId}_${punt.nummer}_verant`;
+    const huidigeStatus = localStorage.getItem(statusKey) || '';
+    const huidigeVerant = localStorage.getItem(verantKey) || '';
+
+    const row = document.createElement('div');
+    row.className = 'checklist-row';
+    row.innerHTML = `
+      <div class="punt-titel"><span class="punt-code">${punt.code}</span> – ${punt.label}</div>
+      <div class="punt-beschrijving">${punt.beschrijving}</div>
+      <div class="checklist-controls">
+        <select id="status_${punt.nummer}" onchange="opslaanPunt(${punt.nummer})">
+          <option value="">-- kies --</option>
+          <option value="✅ Conform" ${huidigeStatus === '✅ Conform' ? 'selected' : ''}>✅ Conform</option>
+          <option value="⚠️ Afwijking" ${huidigeStatus === '⚠️ Afwijking' ? 'selected' : ''}>⚠️ Afwijking</option>
+          <option value="❌ Niet conform" ${huidigeStatus === '❌ Niet conform' ? 'selected' : ''}>❌ Niet conform</option>
+        </select>
+        <input id="verant_${punt.nummer}" placeholder="Verantwoordelijke"
+               value="${huidigeVerant}" onchange="opslaanPunt(${punt.nummer})">
+      </div>
+      <div class="bewijs-sectie">
+        <input type="file" id="file_${punt.nummer}" style="display:none" onchange="uploadBewijs(${punt.nummer})">
+        <button onclick="document.getElementById('file_${punt.nummer}').click()">📎 Bewijsstuk toevoegen</button>
+        <div id="bewijslijst_${punt.nummer}">Laden...</div>
+      </div>
+    `;
+    container.appendChild(row);
+    renderBewijslijst(punt.nummer);
+  });
+}
+
+function opslaanPunt(nummer) {
+  if (!huidigInstId) return;
+  const status = document.getElementById(`status_${nummer}`).value;
+  const verant = document.getElementById(`verant_${nummer}`).value;
+  localStorage.setItem(`inst_${huidigInstId}_${nummer}_status`, status);
+  localStorage.setItem(`inst_${huidigInstId}_${nummer}_verant`, verant);
+}
+
+/* ======================================================
+   BEDRIJFSOVERZICHT: data opbouwen
+====================================================== */
+function berekenStatusVoorInstantie(instId) {
+  let conform = 0, totaal = 0;
+  CHECKLIST_PUNTEN.forEach(punt => {
+    const status = localStorage.getItem(`inst_${instId}_${punt.nummer}_status`);
+    if (status) {
+      totaal++;
+      if (status === '✅ Conform') conform++;
+    }
+  });
+  return { conform, totaal };
+}
+
+function bouwOverzichtData() {
+  const index = haalAuditIndex();
+  const groepen = {};
+
+  index.forEach(item => {
+    const key = item.bedrijfGenorm + '_' + item.jaar;
+    if (!groepen[key]) {
+      groepen[key] = { bedrijf: item.bedrijf, ggn: item.ggn, jaar: item.jaar, instanties: [] };
+    }
+    groepen[key].instanties.push(item.instId);
+  });
+
+  return Object.values(groepen).map(g => {
+    let totaalConform = 0, totaalPunten = 0;
+    g.instanties.forEach(id => {
+      const { conform, totaal } = berekenStatusVoorInstantie(id);
+      totaalConform += conform;
+      totaalPunten += totaal;
+    });
+    return {
+      bedrijf: g.bedrijf,
+      ggn: g.ggn,
+      jaar: g.jaar,
+      aantalAudits: g.instanties.length,
+      status: normaliseerStatus(totaalConform, totaalPunten)
+    };
+  });
+}
+
+/* ======================================================
+   TABEL: sorteren / filteren
+====================================================== */
+let sorteerKolom = 'bedrijf';
+let sorteerOmhoog = true;
+
+function sorteer(kolom) {
+  if (sorteerKolom === kolom) sorteerOmhoog = !sorteerOmhoog;
+  else { sorteerKolom = kolom; sorteerOmhoog = true; }
+  renderOverzicht();
+}
+
+function renderOverzicht() {
+  let data = bouwOverzichtData();
+
+  const zoek = document.getElementById('zoekBedrijf').value.toLowerCase();
+  const filterStatus = document.getElementById('filterStatus').value;
+
+  if (zoek) data = data.filter(r => r.bedrijf.toLowerCase().includes(zoek));
+  if (filterStatus) data = data.filter(r => r.status === filterStatus);
+
+  data.sort((a, b) => {
+    let va = a[sorteerKolom], vb = b[sorteerKolom];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (va < vb) return sorteerOmhoog ? -1 : 1;
+    if (va > vb) return sorteerOmhoog ? 1 : -1;
+    return 0;
+  });
+
+  const tbody = document.getElementById('overzichtBody');
+  tbody.innerHTML = data.length ? '' : '<tr><td colspan="5">Nog geen audits geregistreerd.</td></tr>';
+
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.bedrijf}</td>
+      <td>${r.ggn || '-'}</td>
+      <td>${r.jaar}</td>
+      <td>${r.aantalAudits}</td>
+      <td>${iconStatus(r.status)} ${r.status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  vulBedrijfSelect(data);
+}
+
+function vulBedrijfSelect(data) {
+  const select = document.getElementById('grafiekBedrijf');
+  const bedrijven = [...new Set(data.map(r => r.bedrijf))];
+  const huidige = select.value;
+  select.innerHTML = '<option value="">-- kies bedrijf --</option>' +
+    bedrijven.map(b => `<option value="${b}" ${b === huidige ? 'selected' : ''}>${b}</option>`).join('');
+}
+
+/* ======================================================
+   GRAFIEK (Chart.js)
+====================================================== */
+let chartInstance = null;
+
+function renderGrafiek() {
+  const bedrijf = document.getElementById('grafiekBedrijf').value;
+  if (!bedrijf) {
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    return;
+  }
+
+  const data = bouwOverzichtData()
+    .filter(r => r.bedrijf === bedrijf)
+    .sort((a, b) => a.jaar - b.jaar);
+
+  const labels = data.map(r => r.jaar);
+  const aantallen = data.map(r => r.aantalAudits);
+  const kleuren = data.map(r => {
+    if (r.status === 'geaudit') return '#4caf50';
+    if (r.status === 'wordt geaudit') return '#ffc107';
+    return '#e0e0e0';
+  });
+
+  const ctx = document.getElementById('bedrijfChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: labels, datasets: [{ label: `Aantal audits – ${bedrijf}`, data: aantallen, backgroundColor: kleuren }] },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+/* ======================================================
+   EXCEL-EXPORT (SheetJS)
+====================================================== */
+function exportExcel() {
+  const data = bouwOverzichtData();
+  if (data.length === 0) {
+    alert('Er is nog geen data om te exporteren.');
+    return;
+  }
+
+  const rijen = data.map(r => ({
+    Bedrijf: r.bedrijf,
+    GGN: r.ggn || '',
+    Jaar: r.jaar,
+    'Aantal audits': r.aantalAudits,
+    Status: r.status
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rijen);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Bedrijfsoverzicht');
+
+  const datum = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Bedrijfsoverzicht_${datum}.xlsx`);
+}
+
+/* ======================================================
+   TABBLADEN
+====================================================== */
+function toonTab(tab) {
+  document.getElementById('tab-audit').style.display = tab === 'audit' ? 'block' : 'none';
+  document.getElementById('tab-overzicht').style.display = tab === 'overzicht' ? 'block' : 'none';
+  if (tab === 'overzicht') renderOverzicht();
+}
+
+/* ======================================================
+   OPSTARTEN
+====================================================== */
+window.onload = () => {
   document.getElementById('companyNaam').value = localStorage.getItem('company_naam') || '';
   document.getElementById('companyGgn').value = localStorage.getItem('company_ggn') || '';
+  renderLocaties();
+  renderChecklist();
 
-  const locs = getJSON('app_locations',[]);
-  const instSel = document.getElementById('newInstLoc');
-  instSel.innerHTML = locs.map(l=>`<option value="${l.id}">${esc(l.naam)}</option>`).join('');
-
-  const instances = getJSON('app_instances',[]);
-  let html = '';
-  locs.forEach(loc=>{
-    html += `<div style="border:1px solid #ddd;border-radius:6px;padding:10px;margin-bottom:10px;">
-      <strong>🏢 ${esc(loc.naam)}</strong> — ${esc(loc.adres||'')} (GGN: ${esc(loc.ggn||'-')})
-      <button class="btn-danger" style="float:right" onclick="deleteLocation('${loc.id}')">🗑️ Locatie verwijderen</button>
-      <ul>`;
-    const its = instances.filter(i=>i.locationId===loc.id);
-    if(its.length===0) html += '<li><em>Geen gewas-audits</em></li>';
-    its.forEach(inst=>{
-      const cat = DATA[inst.category];
-      html += `<li><span class="badge badge-cat-${inst.category}">${inst.category}</span>
-        ${esc(inst.gewasNaam)} — ${inst.oppervlakte||0} m² — auditor: ${esc(inst.auditor||'-')} — ${formatDateNL(inst.auditdatum)}
-        <button class="btn-small" onclick="goToChecklist('${inst.id}')">📋 Open checklist</button>
-        <button class="btn-danger" onclick="deleteInstance('${inst.id}')">🗑️</button>
-      </li>`;
-    });
-    html += '</ul></div>';
-  });
-  document.getElementById('locatiesOverzicht').innerHTML = html || '<em>Nog geen locaties.</em>';
-}
-
-function addLocation(){
-  const naam = document.getElementById('newLocNaam').value.trim();
-  if(!naam){ alert('Vul een locatienaam in.'); return; }
-  const locs = getJSON('app_locations',[]);
-  locs.push({ id:genId('loc'), naam, adres:document.getElementById('newLocAdres').value.trim(), ggn:document.getElementById('newLocGgn').value.trim() });
-  saveLocations(locs);
-  document.getElementById('newLocNaam').value=''; document.getElementById('newLocAdres').value=''; document.getElementById('newLocGgn').value='';
-  renderLocatiesPage();
-}
-
-function deleteLocation(id){
-  if(!confirm('Weet je zeker dat je deze locatie en alle bijbehorende gewas-audits wilt verwijderen?')) return;
-  let instances = getJSON('app_instances',[]);
-  const toDelete = instances.filter(i=>i.locationId===id);
-  toDelete.forEach(inst=>cleanupInstanceData(inst.id));
-  instances = instances.filter(i=>i.locationId!==id);
-  saveInstances(instances);
-  let locs = getJSON('app_locations',[]).filter(l=>l.id!==id);
-  saveLocations(locs);
-  renderLocatiesPage(); updateDashboard();
-}
-
-function addInstance(){
-  const locationId = document.getElementById('newInstLoc').value;
-  const category = document.getElementById('newInstCat').value;
-  const gewasNaam = document.getElementById('newInstGewas').value.trim();
-  const oppervlakte = parseFloat(document.getElementById('newInstOpp').value) || 0;
-  const auditor = document.getElementById('newInstAuditor').value.trim();
-  const auditdatum = document.getElementById('newInstDatum').value;
-  if(!locationId){ alert('Voeg eerst een locatie toe.'); return; }
-  if(!gewasNaam){ alert('Vul een gewasnaam in.'); return; }
-  const instances = getJSON('app_instances',[]);
-  instances.push({ id:genId('inst'), locationId, category, gewasNaam, oppervlakte, auditor, auditdatum });
-  saveInstances(instances);
-  document.getElementById('newInstGewas').value=''; document.getElementById('newInstOpp').value='0'; document.getElementById('newInstAuditor').value=''; document.getElementById('newInstDatum').value='';
-  renderLocatiesPage(); updateDashboard();
-}
-
-function deleteInstance(id){
-  if(!confirm('Weet je zeker dat je deze gewas-audit wilt verwijderen?')) return;
-  cleanupInstanceData(id);
-  let instances = getJSON('app_instances',[]).filter(i=>i.id!==id);
-  saveInstances(instances);
-  renderLocatiesPage(); updateDashboard();
-}
-
-function cleanupInstanceData(instId){
-  for(let i=1;i<=40;i++){
-    ['status','bewijs','opm','verant','datumnc','gecorrigeerd'].forEach(f=>{
-      localStorage.removeItem(instId+'_'+i+'_'+f);
-    });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
   }
-}
-
-function goToChecklist(instId){
-  switchTab('checklist');
-  setTimeout(()=>{ document.getElementById('instanceSelect').value = instId; renderChecklistForSelected(); }, 0);
-}
-
-/* ======================= DEMO DATA ======================= */
-function loadDemoData(){
-  if(!confirm('Demo-data laden? Dit voegt 2 locaties en 6 gewas-audits toe.')) return;
-  const locN = { id:genId('loc'), naam:'Locatie Noord', adres:'Polderweg 5, Lelystad (Flevoland)', ggn:'NL-001-A' };
-  const locZ = { id:genId('loc'), naam:'Locatie Zuid', adres:'Kasstraat 22, Venlo (Limburg)', ggn:'NL-001-B' };
-  const locs = getJSON('app_locations',[]); locs.push(locN,locZ); saveLocations(locs);
-  const instances = getJSON('app_instances',[]);
-  instances.push(
-    { id:genId('inst'), locationId:locN.id, category:'F', gewasNaam:'Appels Elstar', oppervlakte:12000, auditor:'J. de Vries', auditdatum:'2025-03-10' },
-    { id:genId('inst'), locationId:locN.id, category:'F', gewasNaam:'Peren Conference', oppervlakte:8000, auditor:'J. de Vries', auditdatum:'2025-03-11' },
-    { id:genId('inst'), locationId:locN.id, category:'G', gewasNaam:'Tomaten kas 1', oppervlakte:3500, auditor:'J. de Vries', auditdatum:'2025-03-11' },
-    { id:genId('inst'), locationId:locZ.id, category:'S', gewasNaam:'Rozen', oppervlakte:6000, auditor:'M. Jansen', auditdatum:'2025-03-15' },
-    { id:genId('inst'), locationId:locZ.id, category:'S', gewasNaam:'Chrysanten', oppervlakte:4500, auditor:'M. Jansen', auditdatum:'2025-03-15' },
-    { id:genId('inst'), locationId:locZ.id, category:'G', gewasNaam:"Paprika's", oppervlakte:5000, auditor:'M. Jansen', auditdatum:'2025-03-16' }
-  );
-  saveInstances(instances);
-  renderLocatiesPage(); updateDashboard();
-}
-
-/* ======================= CHECKLIST ======================= */
-function renderInstanceSelector(){
-  const instances = getJSON('app_instances',[]);
-  const sel = document.getElementById('instanceSelect');
-  sel.innerHTML = instances.map(i=>`<option value="${i.id}">${esc(getLocationName(i.locationId))} — ${DATA[i.category].name}: ${esc(i.gewasNaam)}</option>`).join('');
-}
-
-function computeCapStatus(datumnc, gecorrigeerd){
-  if(!datumnc) return { text:'-', overdue:false };
-  if(gecorrigeerd) return { text:'✅ Afgerond', overdue:false };
-  const nc = new Date(datumnc);
-  const deadline = new Date(nc.getTime() + 28*24*60*60*1000);
-  const now = new Date();
-  const diffDays = Math.ceil((deadline - now) / (24*60*60*1000));
-  if(diffDays >= 0) return { text:`⏳ Lopend (${diffDays}d resterend)`, overdue:false };
-  return { text:`⚠️ VERVALLEN (${Math.abs(diffDays)}d te laat)`, overdue:true };
-}
-
-function computeInstanceStats(instId, category){
-  const items = DATA[category].items;
-  let conform=0, non=0, na=0, mmFail=false, overdue=0;
-  items.forEach(it=>{
-    const status = localStorage.getItem(instId+'_'+it.nr+'_status') || '';
-    if(status==='✅ Conform') conform++;
-    else if(status==='❌ Non-conform'){
-      non++;
-      if(it.type==='MM') mmFail=true;
-      const datumnc = localStorage.getItem(instId+'_'+it.nr+'_datumnc');
-      const gecorrigeerd = localStorage.getItem(instId+'_'+it.nr+'_gecorrigeerd')==='true';
-      const cap = computeCapStatus(datumnc, gecorrigeerd);
-      if(cap.overdue) overdue++;
-    }
-    else if(status==='➖ N.v.t.') na++;
-  });
-  const totaal = items.length;
-  const beoordeeld = conform + non;
-  const pct = beoordeeld>0 ? Math.round((conform/beoordeeld)*1000)/10 : 0;
-  return { totaal, conform, non, na, pct, mmFail, overdue };
-}
-
-function renderChecklistForSelected(){
-  const instId = document.getElementById('instanceSelect').value;
-  const instances = getJSON('app_instances',[]);
-  const inst = instances.find(i=>i.id===instId);
-  const box = document.getElementById('checklistContent');
-  if(!inst){ box.innerHTML = '<p><em>Geen gewas-audit geselecteerd. Voeg eerst een locatie + gewas-audit toe.</em></p>'; return; }
-  const cat = DATA[inst.category];
-  const stats = computeInstanceStats(inst.id, inst.category);
-
-  let html = `<div class="box">
-    <h2>${esc(getLocationName(inst.locationId))} — ${cat.name}: ${esc(inst.gewasNaam)}</h2>
-    <div class="form-row"><label>📐 Oppervlakte (bruto m²)</label>
-      <input type="number" step="0.01" min="0" id="instOppervlakte" value="${inst.oppervlakte||0}" onchange="updateInstanceMeta('${inst.id}','oppervlakte',this.value)"></div>
-    <div class="form-row"><label>Auditor</label><input value="${esc(inst.auditor||'')}" onchange="updateInstanceMeta('${inst.id}','auditor',this.value)"></div>
-    <div class="form-row"><label>Auditdatum</label><input type="date" value="${inst.auditdatum||''}" onchange="updateInstanceMeta('${inst.id}','auditdatum',this.value)"></div>
-    <p><strong>Compliance:</strong> <span style="color:${pctColor(stats.pct)};font-weight:bold;">${stats.pct}%</span> |
-       Conform: ${stats.conform} | Non-conform: ${stats.non} | N.v.t.: ${stats.na} / ${stats.totaal} |
-       ${stats.mmFail ? '<span style="color:#c0392b;font-weight:bold;">⛔ MAJOR MUST AFWIJKING</span>' : '✅ Major Must OK'}</p>
-    <button class="btn" onclick="exportCSV('${inst.id}')">⬇️ CSV export</button>
-    <button class="btn" onclick="printReport('${inst.id}')">📄 PDF-rapport</button>
-  </div>
-  <div class="box"><table><thead><tr>
-    <th>Categorie</th><th>Nr</th><th>Controlepunt</th><th>Type</th><th>Status</th>
-    <th>Bewijs/Document</th><th>Opmerking</th><th>Verantwoordelijke</th><th>Datum NC</th><th>CAP status</th><th>Gecorrigeerd?</th>
-  </tr></thead><tbody>`;
-
-  cat.items.forEach(it=>{
-    const status = localStorage.getItem(inst.id+'_'+it.nr+'_status') || '';
-    const bewijs = localStorage.getItem(inst.id+'_'+it.nr+'_bewijs') || '';
-    const opm = localStorage.getItem(inst.id+'_'+it.nr+'_opm') || '';
-    const verant = localStorage.getItem(inst.id+'_'+it.nr+'_verant') || '';
-    const datumnc = localStorage.getItem(inst.id+'_'+it.nr+'_datumnc') || '';
-    const gecorrigeerd = localStorage.getItem(inst.id+'_'+it.nr+'_gecorrigeerd')==='true';
-    const cap = computeCapStatus(datumnc, gecorrigeerd);
-    const rowClass = (it.type==='MM' && status==='❌ Non-conform') ? 'row-mm-fail' : (cap.overdue ? 'cap-overdue' : '');
-    html += `<tr class="${rowClass}">
-      <td>${esc(it.cat)}</td><td>${it.nr}</td><td>${esc(it.tekst)}</td><td>${it.type}</td>
-      <td><select class="status-select" onchange="updateField('${inst.id}',${it.nr},'status',this.value)">
-        <option value="" ${status===''?'selected':''}>⬜ Nog niet beoordeeld</option>
-        <option value="✅ Conform" ${status==='✅ Conform'?'selected':''}>✅ Conform</option>
-        <option value="❌ Non-conform" ${status==='❌ Non-conform'?'selected':''}>❌ Non-conform</option>
-        <option value="➖ N.v.t." ${status==='➖ N.v.t.'?'selected':''}>➖ N.v.t.</option>
-      </select></td>
-      <td><input value="${esc(bewijs)}" onchange="updateField('${inst.id}',${it.nr},'bewijs',this.value)"></td>
-      <td><input value="${esc(opm)}" onchange="updateField('${inst.id}',${it.nr},'opm',this.value)"></td>
-      <td><input value="${esc(verant)}" onchange="updateField('${inst.id}',${it.nr},'verant',this.value)"></td>
-      <td><input type="date" value="${datumnc}" onchange="updateField('${inst.id}',${it.nr},'datumnc',this.value)"></td>
-      <td>${cap.text}</td>
-      <td><input type="checkbox" ${gecorrigeerd?'checked':''} onchange="updateField('${inst.id}',${it.nr},'gecorrigeerd',this.checked)"></td>
-    </tr>`;
-  });
-  html += '</tbody></table></div>';
-  box.innerHTML = html;
-}
-
-function updateField(instId, nr, field, value){
-  localStorage.setItem(instId+'_'+nr+'_'+field, value);
-  renderChecklistForSelected(); updateDashboard();
-}
-
-function updateInstanceMeta(instId, field, value){
-  const instances = getJSON('app_instances',[]);
-  const inst = instances.find(i=>i.id===instId);
-  if(!inst) return;
-  inst[field] = (field==='oppervlakte') ? (parseFloat(value)||0) : value;
-  saveInstances(instances);
-  updateDashboard();
-}
-
-/* ======================= CSV EXPORT & PRINT ======================= */
-function exportCSV(instId){
-  const instances = getJSON('app_instances',[]);
-  const inst = instances.find(i=>i.id===instId);
-  const cat = DATA[inst.category];
-  let csv = 'Locatie;Categorie;Gewas;Oppervlakte (bruto m2);Categorie CP;Nr;Controlepunt;Type;Status;Bewijs/Document;Opmerking;Verantwoordelijke;Datum NC;Vervaldatum CAP;Gecorrigeerd;CAP Status\n';
-  cat.items.forEach(it=>{
-    const status = localStorage.getItem(inst.id+'_'+it.nr+'_status') || '';
-    const bewijs = localStorage.getItem(inst.id+'_'+it.nr+'_bewijs') || '';
-    const opm = localStorage.getItem(inst.id+'_'+it.nr+'_opm') || '';
-    const verant = localStorage.getItem(inst.id+'_'+it.nr+'_verant') || '';
-    const datumnc = localStorage.getItem(inst.id+'_'+it.nr+'_datumnc') || '';
-    const gecorrigeerd = localStorage.getItem(inst.id+'_'+it.nr+'_gecorrigeerd')==='true';
-    const cap = computeCapStatus(datumnc, gecorrigeerd);
-    const vervaldatum = datumnc ? formatDateNL(new Date(new Date(datumnc).getTime()+28*86400000)) : '';
-    csv += [getLocationName(inst.locationId), inst.category, inst.gewasNaam, inst.oppervlakte||0, it.cat, it.nr, it.tekst, it.type, status, bewijs, opm, verant, datumnc, vervaldatum, gecorrigeerd, cap.text].join(';') + '\n';
-  });
-  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `GlobalGAP_${getLocationName(inst.locationId)}_${inst.gewasNaam}_export.csv`.replace(/\s+/g,'_');
-  a.click();
-}
-
-function printReport(instId){
-  renderChecklistForSelected();
-  window.print();
-}
-
-/* ======================= DASHBOARD ======================= */
-function updateDashboard(){
-  const locs = getJSON('app_locations',[]);
-  const instances = getJSON('app_instances',[]);
-
-  let totalArea=0, totalCP=0, totalConform=0, totalNon=0, totalOverdue=0, mmFailList=[], pctSum=0, pctCount=0;
-  instances.forEach(inst=>{
-    const stats = computeInstanceStats(inst.id, inst.category);
-    totalArea += inst.oppervlakte || 0;
-    totalCP += stats.totaal; totalConform += stats.conform; totalNon += stats.non; totalOverdue += stats.overdue;
-    if(stats.mmFail) mmFailList.push(`${getLocationName(inst.locationId)} — ${inst.gewasNaam}`);
-    if(stats.pct>0 || stats.conform+stats.non>0){ pctSum += stats.pct; pctCount++; }
-  });
-  const gemPct = pctCount>0 ? Math.round((pctSum/pctCount)*10)/10 : 0;
-
-  document.getElementById('kpiLocaties').textContent = locs.length;
-  document.getElementById('kpiInstances').textContent = instances.length;
-  document.getElementById('kpiOppervlakte').textContent = totalArea.toLocaleString('nl-NL') + ' m²';
-  document.getElementById('kpiOppervlakteHa').textContent = (totalArea/10000).toLocaleString('nl-NL',{maximumFractionDigits:2}) + ' ha';
-  document.getElementById('kpiTotal').textContent = totalCP;
-  document.getElementById('kpiConform').textContent = totalConform;
-  document.getElementById('kpiNon').textContent = totalNon;
-  document.getElementById('kpiPct').textContent = gemPct + '%';
-  document.getElementById('kpiOverdue').textContent = totalOverdue;
-
-  const mmBanner = document.getElementById('mmBanner');
-  if(mmFailList.length>0){
-    mmBanner.className = 'banner mm-fail';
-    mmBanner.innerHTML = '⛔ CERTIFICERING NIET MOGELIJK — Major Must afwijking in: ' + mmFailList.join(', ');
-  } else {
-    mmBanner.className = 'banner mm-ok';
-    mmBanner.innerHTML = '✅ Geen Major Must afwijkingen gedetecteerd';
-  }
-
-  const capBanner = document.getElementById('capBanner');
-  if(totalOverdue>0){
-    capBanner.style.display='block';
-    capBanner.innerHTML = `⚠️ Er zijn ${totalOverdue} overschreden Corrective Action Plan(s). Controleer de checklist-tab.`;
-  } else capBanner.style.display='none';
-
-  renderCategoryAreaBars(instances);
-  renderLocationBars(locs, instances);
-  renderMatrix(locs, instances);
-}
-
-function renderCategoryAreaBars(instances){
-  const totals = {F:0,G:0,S:0};
-  instances.forEach(i=>{ totals[i.category] += i.oppervlakte||0; });
-  const grand = totals.F+totals.G+totals.S || 1;
-  let html='';
-  ['F','G','S'].forEach(c=>{
-    const pct = Math.round((totals[c]/grand)*1000)/10;
-    html += `<div class="bar-wrap"><div style="font-size:13px;margin-bottom:2px;">${DATA[c].name}: ${totals[c].toLocaleString('nl-NL')} m² (${pct}%)</div>
-      <div class="bar-outer"><div class="bar-inner" style="width:${pct}%;background:${DATA[c].color};">${pct}%</div></div></div>`;
-  });
-  document.getElementById('categoryAreaBars').innerHTML = html;
-}
-
-function renderLocationBars(locs, instances){
-  let html='';
-  locs.forEach(loc=>{
-    const its = instances.filter(i=>i.locationId===loc.id);
-    const area = its.reduce((s,i)=>s+(i.oppervlakte||0),0);
-    let conform=0, totaal=0;
-    its.forEach(inst=>{ const st = computeInstanceStats(inst.id, inst.category); conform+=st.conform; totaal+=st.conform+st.non; });
-    const pct = totaal>0 ? Math.round((conform/totaal)*1000)/10 : 0;
-    html += `<div class="bar-wrap"><div style="font-size:13px;margin-bottom:2px;">${esc(loc.naam)} — ${area.toLocaleString('nl-NL')} m² (${(area/10000).toFixed(2)} ha) — Compliance: ${pct}%</div>
-      <div class="bar-outer"><div class="bar-inner" style="width:${pct}%;background:${pctColor(pct)};">${pct}%</div></div></div>`;
-  });
-  document.getElementById('locationBars').innerHTML = html || '<em>Geen locaties.</em>';
-}
-
-function renderMatrix(locs, instances){
-  let html = `<thead><tr><th>Locatie</th><th>Categorie</th><th>Gewas</th><th>📐 Oppervlakte (m²)</th><th>Auditor</th><th>Datum</th>
-    <th>CP totaal</th><th>Conform</th><th>Non-conform</th><th>% Compliance</th><th>MM Status</th><th>Overschreden CAP</th><th>Actie</th></tr></thead><tbody>`;
-  instances.forEach(inst=>{
-    const stats = computeInstanceStats(inst.id, inst.category);
-    html += `<tr class="${stats.mmFail?'row-mm-fail':''}">
-      <td>${esc(getLocationName(inst.locationId))}</td>
-      <td><span class="badge badge-cat-${inst.category}">${inst.category}</span> ${DATA[inst.category].name}</td>
-      <td>${esc(inst.gewasNaam)}</td>
-      <td>${(inst.oppervlakte||0).toLocaleString('nl-NL')}</td>
-      <td>${esc(inst.auditor||'-')}</td>
-      <td>${formatDateNL(inst.auditdatum)}</td>
-      <td>${stats.totaal}</td><td>${stats.conform}</td><td>${stats.non}</td>
-      <td style="color:${pctColor(stats.pct)};font-weight:bold;">${stats.pct}%</td>
-      <td>${stats.mmFail?'⛔':'✅'}</td>
-      <td>${stats.overdue>0?'⚠️ '+stats.overdue:'-'}</td>
-      <td><button class="btn-small" onclick="goToChecklist('${inst.id}')">📋</button></td>
-    </tr>`;
-  });
-  html += '</tbody>';
-  document.getElementById('matrixTable').innerHTML = html;
-}
-
-/* ======================= HISTORIE MODULE ======================= */
-let pendingHistoryRows = null;
-let pendingHistoryHeaders = null;
-let pendingHistoryFileName = null;
-
-function toggleManualHistoryFields(){
-  const linked = document.getElementById('histLinkToggle').checked;
-  document.getElementById('histLinkRow').style.display = linked ? 'flex' : 'none';
-  document.getElementById('histManualBox').style.display = linked ? 'none' : 'block';
-}
-
-function populateHistorySelectors(){
-  const instances = getJSON('app_instances',[]);
-  const opts = instances.map(i=>`<option value="${i.id}">${esc(getLocationName(i.locationId))} — ${DATA[i.category].name}: ${esc(i.gewasNaam)}</option>`).join('');
-  document.getElementById('histLinkInstance').innerHTML = opts;
-  document.getElementById('histFilterInstance').innerHTML = '<option value="">— Alle —</option>' + opts;
-  if(!document.getElementById('histAuditdatum').value){
-    document.getElementById('histAuditdatum').value = new Date().toISOString().slice(0,10);
-  }
-}
-
-function loadSheetJSIfNeeded(cb){
-  if(window.XLSX){ cb(); return; }
-  const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-  s.onload = cb;
-  s.onerror = ()=>{ document.getElementById('histUploadMsg').innerHTML = '❌ Kon SheetJS niet laden (geen internet?). CSV-bestanden werken wel offline.'; };
-  document.body.appendChild(s);
-}
-
-function readFileAsRows(file, cb){
-  const ext = file.name.split('.').pop().toLowerCase();
-  if(ext==='csv' || ext==='txt'){
-    const reader = new FileReader();
-    reader.onload = e=>{
-      const text = e.target.result;
-      const lines = text.split(/\r?\n/).filter(l=>l.trim()!=='');
-      const rows = lines.map(l=>l.split(';'));
-      cb(rows);
-    };
-    reader.readAsText(file, 'UTF-8');
-  } else {
-    loadSheetJSIfNeeded(()=>{
-      const reader = new FileReader();
-      reader.onload = e=>{
-        const data = new Uint8Array(e.target.result);
-        const wb = XLSX.read(data, {type:'array'});
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:''});
-        cb(rows);
-      };
-      reader.readAsArrayBuffer(file);
-    });
-  }
-}
-
-function guessColumnIndex(headers, keywords){
-  for(let i=0;i<headers.length;i++){
-    const h = String(headers[i]).toLowerCase();
-    if(keywords.some(k=>h.includes(k))) return i;
-  }
-  return -1;
-}
-
-function startHistoryUpload(){
-  const fileInput = document.getElementById('histFileInput');
-  if(!fileInput.files.length){ alert('Selecteer eerst een bestand.'); return; }
-  const file = fileInput.files[0];
-  pendingHistoryFileName = file.name;
-  document.getElementById('histUploadMsg').innerHTML = '⏳ Bestand wordt gelezen...';
-  readFileAsRows(file, rows=>{
-    if(!rows || rows.length<2){ document.getElementById('histUploadMsg').innerHTML = '❌ Bestand lijkt leeg of onleesbaar.'; return; }
-    pendingHistoryHeaders = rows[0];
-    pendingHistoryRows = rows.slice(1);
-    document.getElementById('histUploadMsg').innerHTML = `✅ ${pendingHistoryRows.length} rijen gelezen. Controleer de kolom-mapping hieronder.`;
-    renderHistoryMapping();
-  });
-}
-
-function renderHistoryMapping(){
-  const headers = pendingHistoryHeaders;
-  const fields = [
-    { key:'categorie', label:'Categorie', kw:['categorie'] },
-    { key:'nr', label:'Nr', kw:['nr','nummer'] },
-    { key:'controlepunt', label:'Controlepunt', kw:['controlepunt','punt'] },
-    { key:'type', label:'Type', kw:['type'] },
-    { key:'status', label:'Status', kw:['status'] },
-    { key:'bewijs', label:'Bewijs/Document', kw:['bewijs','document'] },
-    { key:'opmerking', label:'Opmerking', kw:['opmerking'] },
-    { key:'verantwoordelijke', label:'Verantwoordelijke', kw:['verantwoordelijke'] }
-  ];
-  let html='';
-  fields.forEach(f=>{
-    const guess = guessColumnIndex(headers, f.kw);
-    html += `<div class="mapping-item"><label>${f.label}</label>
-      <select id="map_${f.key}">
-        <option value="-1">— geen —</option>
-        ${headers.map((h,i)=>`<option value="${i}" ${i===guess?'selected':''}>${esc(h)}</option>`).join('')}
-      </select></div>`;
-  });
-  document.getElementById('mappingGrid').innerHTML = html;
-  document.getElementById('histMappingBox').style.display = 'block';
-}
-
-function confirmHistoryUpload(){
-  const fields = ['categorie','nr','controlepunt','type','status','bewijs','opmerking','verantwoordelijke'];
-  const idx = {};
-  fields.forEach(f=> idx[f] = parseInt(document.getElementById('map_'+f).value) );
-
-  const rows = pendingHistoryRows.map(r=>({
-    categorie: idx.categorie>=0 ? r[idx.categorie] : '',
-    nr: idx.nr>=0 ? r[idx.nr] : '',
-    controlepunt: idx.controlepunt>=0 ? r[idx.controlepunt] : '',
-    type: idx.type>=0 ? r[idx.type] : '',
-    status: idx.status>=0 ? r[idx.status] : '',
-    bewijs: idx.bewijs>=0 ? r[idx.bewijs] : '',
-    opmerking: idx.opmerking>=0 ? r[idx.opmerking] : '',
-    verantwoordelijke: idx.verantwoordelijke>=0 ? r[idx.verantwoordelijke] : ''
-  })).filter(r=>r.controlepunt!=='' || r.status!=='');
-
-  let conform=0, nonconform=0, na=0;
-  rows.forEach(r=>{
-    const s = String(r.status||'').toLowerCase();
-    if(s.includes('conform') && !s.includes('non') && !s.includes('niet')) conform++;
-    else if(s.includes('non') || s.includes('niet conform')) nonconform++;
-    else if(s.includes('n.v.t') || s.includes('nvt')) na++;
-  });
-  const beoordeeld = conform+nonconform;
-  const pct = beoordeeld>0 ? Math.round((conform/beoordeeld)*1000)/10 : 0;
-
-  const linked = document.getElementById('histLinkToggle').checked;
-  let linkedInstanceId = null, locatieNaam='', gewasNaam='', categorieCode='';
-  if(linked){
-    linkedInstanceId = document.getElementById('histLinkInstance').value;
-    const instances = getJSON('app_instances',[]);
-    const inst = instances.find(i=>i.id===linkedInstanceId);
-    if(inst){ locatieNaam = getLocationName(inst.locationId); gewasNaam = inst.gewasNaam; categorieCode = inst.category; }
-  } else {
-    locatieNaam = document.getElementById('histManualLocatie').value.trim() || '(handmatig)';
-    gewasNaam = document.getElementById('histManualGewas').value.trim() || '(handmatig)';
-  }
-
-  const record = {
-    id: genId('hist'),
-    linkedInstanceId,
-    locatieNaam, gewasNaam, categorieCode,
-    auditor: document.getElementById('histAuditor').value.trim(),
-    auditdatum: document.getElementById('histAuditdatum').value,
-    uploadedAt: Date.now(),
-    fileName: pendingHistoryFileName,
-    rows,
-    summary: { totaal: rows.length, conform, nonconform, na, pct }
-  };
-
-  const hist = getJSON('app_history',[]);
-  hist.push(record);
-  saveHistory(hist);
-
-  document.getElementById('histMappingBox').style.display='none';
-  document.getElementById('histFileInput').value='';
-  document.getElementById('histUploadMsg').innerHTML = '✅ Historie-record opgeslagen!';
-  pendingHistoryRows=null; pendingHistoryHeaders=null;
-  renderHistoryList();
-}
-
-function getCurrentComplianceForInstance(instId){
-  if(!instId) return null;
-  const instances = getJSON('app_instances',[]);
-  const inst = instances.find(i=>i.id===instId);
-  if(!inst) return null;
-  const stats = computeInstanceStats(inst.id, inst.category);
-  return stats.pct;
-}
-
-function renderHistoryList(){
-  const hist = getJSON('app_history',[]).sort((a,b)=>b.uploadedAt-a.uploadedAt);
-  const filter = document.getElementById('histFilterInstance').value;
-  const filtered = filter ? hist.filter(h=>h.linkedInstanceId===filter) : hist;
-
-  if(filtered.length===0){ document.getElementById('histList').innerHTML = '<em>Nog geen historie-records geüpload.</em>'; return; }
-
-  let html='';
-  filtered.forEach(h=>{
-    let deltaHtml = '';
-    if(h.linkedInstanceId){
-      const current = getCurrentComplianceForInstance(h.linkedInstanceId);
-      if(current !== null){
-        const delta = Math.round((current - h.summary.pct)*10)/10;
-        if(delta>0) deltaHtml = `<span class="delta-up">▲ +${delta}pp t.o.v. huidig</span>`;
-        else if(delta<0) deltaHtml = `<span class="delta-down">▼ ${delta}pp t.o.v. huidig</span>`;
-        else deltaHtml = `<span class="delta-eq">▬ 0pp t.o.v. huidig</span>`;
-      }
-    }
-    html += `<div class="hist-card">
-      <div class="hist-card-header">
-        <div><strong>📄 ${esc(h.fileName)}</strong> — ${esc(h.locatieNaam)} / ${esc(h.gewasNaam)} ${h.categorieCode?('('+DATA[h.categorieCode].name+')'):''}</div>
-        <div>
-          <button class="btn-small" onclick="toggleHistoryDetails('${h.id}')">🔍 Details</button>
-          ${h.linkedInstanceId ? `<button class="btn-small" onclick="showDiff('${h.id}')">🆚 Diff met huidig</button>` : ''}
-          <button class="btn-danger" onclick="deleteHistoryRecord('${h.id}')">🗑️ Verwijderen</button>
-        </div>
-      </div>
-      <div class="hist-card-summary">
-        <span>Auditor: ${esc(h.auditor||'-')}</span>
-        <span>Datum: ${formatDateNL(h.auditdatum)}</span>
-        <span>Totaal: ${h.summary.totaal}</span>
-        <span>Conform: ${h.summary.conform}</span>
-        <span>Non-conform: ${h.summary.nonconform}</span>
-        <span>N.v.t.: ${h.summary.na}</span>
-        <span style="color:${pctColor(h.summary.pct)};font-weight:bold;">% Compliance: ${h.summary.pct}%</span>
-        ${deltaHtml}
-      </div>
-      <div id="histdetail_${h.id}" style="display:none;"></div>
-      <div id="diffdetail_${h.id}" style="display:none;"></div>
-    </div>`;
-  });
-  document.getElementById('histList').innerHTML = html;
-}
-
-function toggleHistoryDetails(id){
-  const div = document.getElementById('histdetail_'+id);
-  if(div.style.display==='block'){ div.style.display='none'; return; }
-  const hist = getJSON('app_history',[]);
-  const h = hist.find(x=>x.id===id);
-  let html = '<table class="hist-detail-table"><thead><tr><th>Categorie</th><th>Nr</th><th>Controlepunt</th><th>Type</th><th>Status</th><th>Bewijs</th><th>Opmerking</th></tr></thead><tbody>';
-  h.rows.forEach(r=>{
-    html += `<tr><td>${esc(r.categorie)}</td><td>${esc(r.nr)}</td><td>${esc(r.controlepunt)}</td><td>${esc(r.type)}</td><td>${esc(r.status)}</td><td>${esc(r.bewijs)}</td><td>${esc(r.opmerking)}</td></tr>`;
-  });
-  html += '</tbody></table>';
-  div.innerHTML = html;
-  div.style.display='block';
-}
-
-function deleteHistoryRecord(id){
-  if(!confirm('Dit historie-record verwijderen?')) return;
-  let hist = getJSON('app_history',[]).filter(h=>h.id!==id);
-  saveHistory(hist);
-  renderHistoryList();
-}
-
-function showDiff(histId){
-  const div = document.getElementById('diffdetail_'+histId);
-  if(div.style.display==='block'){ div.style.display='none'; return; }
-  const hist = getJSON('app_history',[]);
-  const h = hist.find(x=>x.id===histId);
-  const instances = getJSON('app_instances',[]);
-  const inst = instances.find(i=>i.id===h.linkedInstanceId);
-  if(!inst){ div.innerHTML='<em>Gekoppelde gewas-audit bestaat niet meer.</em>'; div.style.display='block'; return; }
-  const items = DATA[inst.category].items;
-  let changed=0;
-  let html = '<table class="hist-detail-table"><thead><tr><th>Nr</th><th>Controlepunt</th><th>Vorige status</th><th>Huidige status</th><th>Wijziging</th></tr></thead><tbody>';
-  items.forEach(it=>{
-    const prevRow = h.rows.find(r=>String(r.nr)===String(it.nr));
-    const prevStatus = prevRow ? prevRow.status : '(onbekend)';
-    const currStatus = localStorage.getItem(inst.id+'_'+it.nr+'_status') || '⬜ Nog niet beoordeeld';
-    const isChanged = prevStatus !== currStatus;
-    if(isChanged) changed++;
-    html += `<tr style="${isChanged?'background:#fff3cd;':''}"><td>${it.nr}</td><td>${esc(it.tekst)}</td><td>${esc(prevStatus)}</td><td>${esc(currStatus)}</td><td>${isChanged?'🔄 gewijzigd':'✅ gelijk'}</td></tr>`;
-  });
-  html += `</tbody></table><p><strong>${changed} van ${items.length} controlepunten gewijzigd.</strong></p>`;
-  div.innerHTML = html;
-  div.style.display='block';
-}
-
-/* ======================= SYNC MANAGER (Firebase) ======================= */
-const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
 };
-const companyDocId = 'mijn_bedrijf_audit';
-
-const SyncManager = (function(){
-  let db = null, docRef = null, configured = false, syncing = false;
-
-  function setStatus(text, color){
-    const el = document.getElementById('syncStatus');
-    el.textContent = text;
-    el.style.color = color || '#fff';
-  }
-
-  function init(config, docId){
-    if(!config.apiKey || !config.projectId){
-      setStatus('⚪ Sync niet geconfigureerd — alleen lokale opslag', '#bbb');
-      return;
-    }
-    try{
-      firebase.initializeApp(config);
-      db = firebase.firestore();
-      db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-      docRef = db.collection('globalgap_sync').doc(docId);
-      configured = true;
-      setStatus(navigator.onLine ? '🔄 Synchroniseren...' : '🔴 Offline — wijzigingen worden lokaal bewaard', navigator.onLine?'#ffd27a':'#ff8080');
-      docRef.onSnapshot(snap=>{
-        if(!snap.exists) return;
-        const data = snap.data();
-        const remoteTime = data.updatedAt || 0;
-        const localTime = parseInt(localStorage.getItem('__last_local_change__')||'0');
-        if(remoteTime > localTime + 1000){
-          applyRemotePayload(data.payload);
-        }
-      });
-      if(navigator.onLine) trySync();
-      window.addEventListener('online', ()=>{ setStatus('🔄 Synchroniseren...', '#ffd27a'); trySync(); });
-      window.addEventListener('offline', ()=> setStatus('🔴 Offline — wijzigingen worden lokaal bewaard', '#ff8080'));
-      window.addEventListener('beforeunload', ()=>{ if(configured) pushLocal(); });
-      setInterval(()=>{ if(configured && navigator.onLine) trySync(); }, 20000);
-    } catch(e){
-      setStatus('⚠️ Sync mislukt — opnieuw proberen over 20s', '#ff8080');
-    }
-  }
-
-  function pushLocal(){
-    if(!configured) return;
-    const payload = {};
-    for(let i=0;i<localStorage.length;i++){
-      const k = localStorage.key(i);
-      payload[k] = localStorage.getItem(k);
-    }
-    docRef.set({ payload: JSON.stringify(payload), updatedAt: Date.now() }).catch(()=>{});
-  }
-
-  function applyRemotePayload(payloadStr){
-    try{
-      const payload = JSON.parse(payloadStr);
-      Object.keys(payload).forEach(k=>{
-        if(k !== '__last_local_change__') localStorage.setItem(k, payload[k]);
-      });
-      renderLocatiesPage(); renderInstanceSelector(); updateDashboard();
-      renderChecklistForSelected(); 
-      if(typeof populateHistorySelectors==='function') populateHistorySelectors();
-      if(typeof renderHistoryList==='function') renderHistoryList();
-      setStatus('🟢 Online — gesynchroniseerd om ' + new Date().toLocaleTimeString('nl-NL').slice(0,5), '#8ef58e');
-    } catch(e){}
-  }
-
-  function trySync(){
-    if(!configured){ setStatus('⚪ Sync niet geconfigureerd — alleen lokale opslag', '#bbb'); return; }
-    if(!navigator.onLine){ setStatus('🔴 Offline — wijzigingen worden lokaal bewaard', '#ff8080'); return; }
-    if(syncing) return;
-    syncing = true;
-    setStatus('🔄 Synchroniseren...', '#ffd27a');
-    pushLocal();
-    setTimeout(()=>{
-      syncing = false;
-      setStatus('🟢 Online — gesynchroniseerd om ' + new Date().toLocaleTimeString('nl-NL').slice(0,5), '#8ef58e');
-    }, 800);
-  }
-
-  return { init, trySync };
-})();
-
-/* ======================= INIT ======================= */
-window.addEventListener('load', ()=>{
-  renderLocatiesPage();
-  renderInstanceSelector();
-  updateDashboard();
-  populateHistorySelectors();
-  renderHistoryList();
-  toggleManualHistoryFields();
-  SyncManager.init(firebaseConfig, companyDocId);
-
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
-  }
-});
 </script>
-
-<!-- Firebase (compat SDK) — alleen nodig als firebaseConfig is ingevuld -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 </body>
 </html>
