@@ -616,66 +616,6 @@ function exportExcel() {
   const datum = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `Bedrijfsoverzicht_${datum}.xlsx`);
 }
- // --- PDF-PRINT VAN CHECKLIST ---
-function printChecklist(instId) {
-  const indexData = haalAuditIndex();
-  const entry = indexData.find(e => e.instId === instId);
-  if (!entry) { alert('Geen auditgegevens gevonden voor dit ID.'); return; }
-
-  const punten = CHECKLIST_PUNTEN.map(p => {
-    const status = localStorage.getItem(`inst_${instId}_${p.nummer}_status`) || '— niet ingevuld —';
-    const verant = localStorage.getItem(`inst_${instId}_${p.nummer}_verant`) || '—';
-    return { ...p, status, verant };
-  });
-
-  let rijen = punten.map(p => `
-    <tr>
-      <td style="white-space:nowrap">${p.code}</td>
-      <td>${p.label}</td>
-      <td style="font-size:11px;color:#444">${p.beschrijving}</td>
-      <td style="white-space:nowrap;font-weight:bold">${p.status}</td>
-      <td>${p.verant}</td>
-    </tr>`).join('');
-
-  const html = `
-  <html>
-  <head>
-    <title>Checklist_${entry.bedrijf}_${entry.jaar}</title>
-    <style>
-      body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
-      h1 { font-size: 18px; margin-bottom: 4px; }
-      .meta { font-size: 13px; color: #555; margin-bottom: 16px; }
-      table { width: 100%; border-collapse: collapse; font-size: 12px; }
-      th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; }
-      th { background: #eee; }
-      @media print {
-        button { display: none; }
-      }
-    </style>
-  </head>
-  <body>
-    <h1>GlobalG.A.P. Checklist — ${entry.bedrijf}</h1>
-    <div class="meta">
-      GGN: ${entry.ggn || '—'} &nbsp;|&nbsp;
-      Jaar: ${entry.jaar} &nbsp;|&nbsp;
-      Datum: ${entry.datum} &nbsp;|&nbsp;
-      Audit-ID: ${instId}
-    </div>
-    <table>
-      <thead>
-        <tr><th>Code</th><th>Titel</th><th>Omschrijving</th><th>Status</th><th>Verantwoordelijke</th></tr>
-      </thead>
-      <tbody>${rijen}</tbody>
-    </table>
-    <button onclick="window.print()" style="margin-top:16px;padding:8px 16px;">🖨️ Print / Opslaan als PDF</button>
-  </body>
-  </html>`;
-
-  const win = window.open('', '_blank');
-  win.document.write(html);
-  win.document.close();
-}
- <button onclick="printChecklist(huidigeInstId)">📄 Checklist printen / als PDF opslaan</button>
 
 /* ======================================================
    TABBLADEN
